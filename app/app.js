@@ -70,12 +70,15 @@ function verdictPill(d) {
 
 function compareNote(d) {
   if (!d.group) return "";
-  const group = DEALS.filter((x) => x.group === d.group && x.id !== d.id);
-  if (!group.length) return "";
-  const other = group[0];
-  const diff = Math.abs(d.sale - other.sale);
-  const word = d.sale <= other.sale ? "cheapest checked" : `${money(diff)} more than ${other.store}`;
-  return `<p class="compare">Same product at ${other.store}: ${money(other.sale)} · ${word}</p>`;
+  const others = DEALS.filter((x) => x.group === d.group && x.id !== d.id)
+    .sort((a, b) => a.sale - b.sale);
+  if (!others.length) return "";
+  const cheapest = others[0];
+  const word = d.sale <= cheapest.sale
+    ? "cheapest checked"
+    : `${money(d.sale - cheapest.sale)} more than ${cheapest.store}`;
+  const list = others.map((x) => `${x.store} ${money(x.sale)}`).join(" · ");
+  return `<p class="compare">Also checked: ${list} · ${word}</p>`;
 }
 
 function cardHtml(d) {
@@ -146,19 +149,25 @@ function chipRow(label, values, current, attr) {
 function render() {
   const list = visibleDeals();
   const root = document.getElementById("app");
-  const totalSaving = DEALS.reduce((sum, d) => sum + saving(d), 0);
+  const byProduct = new Map();
+  for (const d of DEALS) {
+    const key = d.group || d.id;
+    byProduct.set(key, Math.max(byProduct.get(key) || 0, saving(d)));
+  }
+  const totalSaving = [...byProduct.values()].reduce((sum, n) => sum + n, 0);
   const newLows = DEALS.filter((d) => d.verdict === "new-low").length;
   root.innerHTML = `
   <section class="hero">
     <div>
       <h2>Black Friday deals, checked one by one.</h2>
-      <p>Every price below was read on ${CHECKED_ON} at the store or a named deals source.
-      The verdict says whether the discount is real, routine, or padded by an inflated list price.</p>
+      <p>Every price below was read on ${CHECKED_ON} at the store or a named deals source,
+      including ${newLows} new lows. The verdict says whether the discount is real, routine,
+      or padded by an inflated list price.</p>
     </div>
     <dl class="stats">
       <div><dt>Deals checked</dt><dd>${DEALS.length}</dd></div>
       <div><dt>Stores</dt><dd>${stores().length - 1}</dd></div>
-      <div><dt>New lows</dt><dd>${newLows}</dd></div>
+      <div><dt>Categories</dt><dd>${categories().length - 1}</dd></div>
       <div><dt>Total savings listed</dt><dd>${money(totalSaving)}</dd></div>
     </dl>
   </section>
@@ -197,8 +206,9 @@ function render() {
     crossed-out price sits well above what the product sold for recently. “Routine sale” means
     the same price has been running for weeks. Black Friday prices change fast: if the store
     page disagrees with this page, trust the store.</p>
-    <p>Two products were checked at two stores each (MacBook Neo and the Switch 2 bundle),
-    so their cards show the cross-store difference instead of hiding it.</p>
+    <p>Four products were checked at more than one store (MacBook Neo, the Switch 2 bundle,
+    AirPods Pro 3 and the Samsung 9100 PRO at three stores), so their cards show the
+    cross-store difference instead of hiding it.</p>
   </section>
   ${state.openId ? detailHtml(DEALS.find((d) => d.id === state.openId)) : ""}`;
   wire();
