@@ -207,7 +207,7 @@ function render() {
     the same price has been running for weeks. Black Friday prices change fast: if the store
     page disagrees with this page, trust the store.</p>
     <p>Four products were checked at more than one store (MacBook Neo, the Switch 2 bundle,
-    AirPods Pro 3 and the Samsung 9100 PRO at three stores), so their cards show the
+    AirPods Pro 3 at four stores and the Samsung 9100 PRO at three stores), so their cards show the
     cross-store difference instead of hiding it.</p>
   </section>
   ${state.openId ? detailHtml(DEALS.find((d) => d.id === state.openId)) : ""}`;
